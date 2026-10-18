@@ -1,0 +1,7 @@
+# Chỉ đưa mã nguồn dự án lên GitHub, bỏ qua mọi thứ khác trong thư mục này
+/*
+!/.gitignore
+!/README.md
+!/HUONG_DAN.md
+!/mobile/
+!/backend/

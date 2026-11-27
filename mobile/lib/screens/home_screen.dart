@@ -4,6 +4,8 @@ import '../providers/auth_provider.dart';
 import '../providers/data_provider.dart';
 import 'accounts_screen.dart';
 import 'budgets_screen.dart';
+import 'categories_screen.dart';
+import 'change_password_screen.dart';
 import 'goals_screen.dart';
 import 'reports_screen.dart';
 import 'transaction_form_screen.dart';
@@ -90,14 +92,32 @@ class _HomeScreenState extends State<HomeScreen> {
           PopupMenuButton<String>(
             icon: const Icon(Icons.account_circle),
             onSelected: (v) {
-              if (v == 'logout') {
-                context.read<DataProvider>().clear();
-                context.read<AuthProvider>().logout();
+              final navigator = Navigator.of(context);
+              switch (v) {
+                case 'categories':
+                  navigator.push(MaterialPageRoute(builder: (_) => const CategoriesScreen()));
+                case 'password':
+                  navigator.push(MaterialPageRoute(builder: (_) => const ChangePasswordScreen()));
+                case 'logout':
+                  context.read<DataProvider>().clear();
+                  context.read<AuthProvider>().logout();
               }
             },
             itemBuilder: (_) => [
               PopupMenuItem<String>(enabled: false, child: Text(auth.displayName)),
-              const PopupMenuItem<String>(value: 'logout', child: Text('Đăng xuất')),
+              const PopupMenuDivider(),
+              const PopupMenuItem<String>(
+                value: 'categories',
+                child: ListTile(leading: Icon(Icons.category), title: Text('Danh mục')),
+              ),
+              const PopupMenuItem<String>(
+                value: 'password',
+                child: ListTile(leading: Icon(Icons.lock_reset), title: Text('Đổi mật khẩu')),
+              ),
+              const PopupMenuItem<String>(
+                value: 'logout',
+                child: ListTile(leading: Icon(Icons.logout), title: Text('Đăng xuất')),
+              ),
             ],
           ),
         ],

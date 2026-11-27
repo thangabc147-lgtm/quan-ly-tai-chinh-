@@ -32,7 +32,21 @@ Color parseHexColor(String? hex, {Color fallback = const Color(0xFF607D8B)}) {
   return Color(int.parse(hex.substring(1), radix: 16) + 0xFF000000);
 }
 
-const _icons = <String, IconData>{
+/// Chuyển Color -> "#RRGGBB" để gửi lên server.
+String colorToHex(Color c) =>
+    '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+
+/// Bảng màu cho người dùng chọn khi tạo/sửa danh mục.
+const categoryPalette = <String>[
+  '#EF5350', '#FF7043', '#FFA726', '#FFCA28', '#9CCC65', '#66BB6A',
+  '#26A69A', '#26C6DA', '#42A5F5', '#5C6BC0', '#7E57C2', '#AB47BC',
+  '#EC407A', '#8D6E63', '#78909C', '#607D8B',
+];
+
+/// Tên icon (lưu trong DB) -> IconData. Thứ tự này cũng là thứ tự hiển thị trong lưới chọn icon.
+/// Chỉ được THÊM vào cuối, không đổi tên key cũ (danh mục đã lưu sẽ mất icon).
+const categoryIcons = <String, IconData>{
+  // Có sẵn trong danh mục mặc định
   'restaurant': Icons.restaurant,
   'directions_bus': Icons.directions_bus,
   'home': Icons.home,
@@ -44,6 +58,32 @@ const _icons = <String, IconData>{
   'payments': Icons.payments,
   'card_giftcard': Icons.card_giftcard,
   'savings': Icons.savings,
+  // Bổ sung
+  'local_cafe': Icons.local_cafe,
+  'fastfood': Icons.fastfood,
+  'local_grocery_store': Icons.local_grocery_store,
+  'two_wheeler': Icons.two_wheeler,
+  'local_gas_station': Icons.local_gas_station,
+  'flight': Icons.flight,
+  'bolt': Icons.bolt,
+  'water_drop': Icons.water_drop,
+  'wifi': Icons.wifi,
+  'phone_android': Icons.phone_android,
+  'checkroom': Icons.checkroom,
+  'spa': Icons.spa,
+  'local_hospital': Icons.local_hospital,
+  'fitness_center': Icons.fitness_center,
+  'sports_esports': Icons.sports_esports,
+  'menu_book': Icons.menu_book,
+  'child_care': Icons.child_care,
+  'pets': Icons.pets,
+  'volunteer_activism': Icons.volunteer_activism,
+  'build': Icons.build,
+  'receipt_long': Icons.receipt_long,
+  'work': Icons.work,
+  'trending_up': Icons.trending_up,
+  'sell': Icons.sell,
+  'account_balance': Icons.account_balance,
 };
 
-IconData categoryIcon(String name) => _icons[name] ?? Icons.category;
+IconData categoryIcon(String? name) => categoryIcons[name] ?? Icons.category;

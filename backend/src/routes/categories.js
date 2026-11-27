@@ -36,6 +36,22 @@ router.post('/', validate(categorySchema), asyncHandler(async (req, res) => {
 
 router.put('/:id', validate(idParam, 'params'), validate(categorySchema), asyncHandler(async (req, res) => {
   const { name, type, color, icon } = req.body;
+
+  const current = (await db.query(
+    'SELECT type FROM categories WHERE id=$1 AND user_id=$2', [req.params.id, req.user.id]
+  )).rows[0];
+  if (!current) throw new AppError(404, 'Không tìm thấy danh mục');
+
+  // Đổi chi <-> thu khi đã có giao dịch/ngân sách sẽ làm sai báo cáo (khoản chi nằm trong danh mục thu).
+  if (current.type !== type) {
+    const used = (await db.query(
+      `SELECT EXISTS(SELECT 1 FROM transactions WHERE category_id=$1)
+           OR EXISTS(SELECT 1 FROM budgets WHERE category_id=$1) AS used`,
+      [req.params.id]
+    )).rows[0].used;
+    if (used) throw new AppError(400, 'Không thể đổi loại thu/chi của danh mục đã có giao dịch hoặc ngân sách');
+  }
+
   const { rows } = await db.query(
     `UPDATE categories SET name=$1, type=$2, color=$3, icon=$4
      WHERE id=$5 AND user_id=$6 RETURNING id, name, type, color, icon`,

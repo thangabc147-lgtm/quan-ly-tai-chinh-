@@ -4,13 +4,11 @@ const db = require('../config/db');
 const AppError = require('../utils/AppError');
 const asyncHandler = require('../utils/asyncHandler');
 const validate = require('../middleware/validate');
-const { idParam, monthStr, money } = require('../utils/schemas');
+const { idParam, monthStr, money, currentMonth } = require('../utils/schemas');
 const { findOwned } = require('../utils/ownership');
 const { calcBudgetStatus } = require('../services/budgetService');
 
 const router = express.Router();
-
-const currentMonth = () => new Date().toISOString().slice(0, 7);
 
 const listQuery = z.object({ month: monthStr.default(currentMonth) });
 const upsertSchema = z.object({

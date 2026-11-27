@@ -12,6 +12,14 @@ const monthStr = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Tháng phải có 
 const idParam = z.object({ id: z.coerce.number().int().positive() });
 const money = z.number().int('Số tiền phải là số nguyên').positive('Số tiền phải lớn hơn 0');
 
-const todayStr = () => new Date().toISOString().slice(0, 10);
+// Ngày hiện tại theo múi giờ người dùng (mặc định Việt Nam, UTC+7).
+// Không dùng toISOString() vì nó trả về giờ UTC: từ 0h-7h sáng sẽ bị lùi về hôm trước.
+const APP_TZ = process.env.APP_TZ || 'Asia/Ho_Chi_Minh';
+const todayStr = () =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: APP_TZ, year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date()); // en-CA cho dạng YYYY-MM-DD
+const currentMonth = () => todayStr().slice(0, 7);
+const currentYear = () => Number(todayStr().slice(0, 4));
 
-module.exports = { dateStr, monthStr, idParam, money, todayStr };
+module.exports = { dateStr, monthStr, idParam, money, todayStr, currentMonth, currentYear };

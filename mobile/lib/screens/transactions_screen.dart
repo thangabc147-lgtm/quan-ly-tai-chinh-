@@ -218,6 +218,7 @@ class _TxnTile extends StatelessWidget {
 
   IconData get _icon {
     if (t.isTransfer) return Icons.swap_horiz;
+    if (t.categoryIcon != null) return categoryIcon(t.categoryIcon);
     return t.type == 'income' ? Icons.arrow_downward : Icons.arrow_upward;
   }
 

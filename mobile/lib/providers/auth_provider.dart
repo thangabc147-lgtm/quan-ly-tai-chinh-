@@ -77,6 +77,14 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Đổi mật khẩu. Ném ApiException (vd sai mật khẩu hiện tại) để màn hình hiển thị.
+  Future<void> changePassword(String currentPassword, String newPassword) async {
+    await ApiClient.instance.put('/api/auth/password', body: {
+      'current_password': currentPassword,
+      'new_password': newPassword,
+    });
+  }
+
   void _expireSession() {
     if (status == AuthStatus.unauthenticated) return;
     logout();

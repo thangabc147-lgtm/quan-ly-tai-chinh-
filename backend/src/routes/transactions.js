@@ -56,7 +56,7 @@ router.get('/', validate(listQuery, 'query'), asyncHandler(async (req, res) => {
   const { rows } = await db.query(
     `SELECT t.id, t.account_id, a.name AS account_name,
             t.category_id, c.name AS category_name, c.color AS category_color,
-            t.type, t.amount, t.txn_date, t.note, t.transfer_group_id
+            c.icon AS category_icon, t.type, t.amount, t.txn_date, t.note, t.transfer_group_id
      FROM transactions t
      JOIN accounts a ON a.id = t.account_id
      LEFT JOIN categories c ON c.id = t.category_id

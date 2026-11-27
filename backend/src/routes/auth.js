@@ -22,6 +22,14 @@ const loginSchema = z.object({
   password: z.string().min(1, 'Vui lòng nhập mật khẩu'),
 });
 
+const changePasswordSchema = z.object({
+  current_password: z.string().min(1, 'Vui lòng nhập mật khẩu hiện tại'),
+  new_password: z.string().min(6, 'Mật khẩu mới tối thiểu 6 ký tự').max(100),
+}).refine((d) => d.current_password !== d.new_password, {
+  message: 'Mật khẩu mới phải khác mật khẩu hiện tại',
+  path: ['new_password'],
+});
+
 const signToken = (user) =>
   jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '7d' });
 
@@ -70,6 +78,22 @@ router.get('/me', auth, asyncHandler(async (req, res) => {
   const { rows } = await db.query('SELECT id, email, full_name FROM users WHERE id = $1', [req.user.id]);
   if (!rows[0]) throw new AppError(404, 'Không tìm thấy người dùng');
   res.json(rows[0]);
+}));
+
+// PUT /api/auth/password -> đổi mật khẩu (phải nhập đúng mật khẩu hiện tại)
+router.put('/password', auth, validate(changePasswordSchema), asyncHandler(async (req, res) => {
+  const { current_password, new_password } = req.body;
+  const { rows } = await db.query('SELECT password_hash FROM users WHERE id = $1', [req.user.id]);
+  if (!rows[0]) throw new AppError(404, 'Không tìm thấy người dùng');
+
+  // Trả 400 (không phải 401) để app không hiểu nhầm là phiên đăng nhập hết hạn rồi tự đăng xuất.
+  if (!(await bcrypt.compare(current_password, rows[0].password_hash))) {
+    throw new AppError(400, 'Mật khẩu hiện tại không đúng');
+  }
+
+  const passwordHash = await bcrypt.hash(new_password, 10);
+  await db.query('UPDATE users SET password_hash = $1 WHERE id = $2', [passwordHash, req.user.id]);
+  res.json({ message: 'Đổi mật khẩu thành công' });
 }));
 
 module.exports = router;

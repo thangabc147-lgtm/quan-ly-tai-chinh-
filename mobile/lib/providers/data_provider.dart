@@ -150,6 +150,28 @@ class DataProvider extends ChangeNotifier {
     await reload();
   }
 
+  // ---------- Danh mục ----------
+
+  Future<void> saveCategory({int? id, required Map<String, dynamic> body}) async {
+    if (id == null) {
+      await _api.post('/api/categories', body: body);
+    } else {
+      await _api.put('/api/categories/$id', body: body);
+    }
+    await _reloadAfterCategoryChange();
+  }
+
+  Future<void> deleteCategory(int id) async {
+    await _api.delete('/api/categories/$id');
+    await _reloadAfterCategoryChange();
+  }
+
+  /// Tên/màu/icon danh mục hiện trong danh sách giao dịch nên tải lại cả hai.
+  Future<void> _reloadAfterCategoryChange() async {
+    await _loadCategories();
+    await reload(); // reload() đã gọi notifyListeners()
+  }
+
   // ---------- Nội bộ ----------
 
   void _jumpToMonthOf(String isoDate) {

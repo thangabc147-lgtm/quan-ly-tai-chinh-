@@ -3,19 +3,18 @@ const { z } = require('zod');
 const db = require('../config/db');
 const asyncHandler = require('../utils/asyncHandler');
 const validate = require('../middleware/validate');
-const { monthStr } = require('../utils/schemas');
+const { monthStr, currentMonth, currentYear } = require('../utils/schemas');
 const { listAccountsWithBalance } = require('../services/accountService');
 
 const router = express.Router();
 
-const currentMonth = () => new Date().toISOString().slice(0, 7);
 const monthQuery = z.object({ month: monthStr.default(currentMonth) });
 const categoryQuery = z.object({
   month: monthStr.default(currentMonth),
   type: z.enum(['income', 'expense']).default('expense'),
 });
 const yearQuery = z.object({
-  year: z.coerce.number().int().min(2000).max(2100).default(() => new Date().getFullYear()),
+  year: z.coerce.number().int().min(2000).max(2100).default(currentYear),
 });
 
 // Báo cáo thu/chi KHÔNG tính chuyển khoản (chuyển giữa ví của mình không phải thu hay chi).

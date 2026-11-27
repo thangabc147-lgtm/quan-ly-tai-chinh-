@@ -1,0 +1,28 @@
+# Cấu hình triển khai lên Render (Blueprint): 1 web service chạy backend Express,
+# đồng thời phục vụ bản web của app Flutter (backend/public) ở cùng địa chỉ.
+services:
+  - type: web
+    name: quan-ly-tai-chinh
+    runtime: node
+    plan: free
+    region: singapore # gần Việt Nam nhất
+    rootDir: backend
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Chuỗi kết nối PostgreSQL (Supabase -> Connect -> Session pooler). Nhập khi tạo Blueprint.
+      - key: DATABASE_URL
+        sync: false
+      - key: DB_SSL
+        value: "true"
+      # Render tự sinh chuỗi bí mật ngẫu nhiên, không dùng lại chuỗi ở máy cá nhân
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: APP_TZ
+        value: Asia/Ho_Chi_Minh
+      # ANTHROPIC_API_KEY (quét hóa đơn): thêm sau trong tab Environment của service.

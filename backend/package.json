@@ -3,11 +3,16 @@
   "version": "1.0.0",
   "description": "API ứng dụng quản lý tài chính cá nhân",
   "main": "src/server.js",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node src/server.js",
-    "dev": "nodemon src/server.js"
+    "dev": "nodemon src/server.js",
+    "build:web": "node scripts/build-web.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
@@ -16,7 +21,7 @@
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.2",
     "pg": "^8.12.0",
-    "zod": "^3.23.8"
+    "zod": "^3.25.0"
   },
   "devDependencies": {
     "nodemon": "^3.1.4"

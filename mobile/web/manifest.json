@@ -1,11 +1,11 @@
 {
-    "name": "finance_app",
-    "short_name": "finance_app",
+    "name": "Quản lý tài chính",
+    "short_name": "Tài chính",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#009688",
+    "theme_color": "#009688",
+    "description": "Ứng dụng quản lý tài chính cá nhân",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

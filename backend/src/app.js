@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -5,9 +7,23 @@ const { rateLimit } = require('express-rate-limit');
 const auth = require('./middleware/auth');
 const errorHandler = require('./middleware/errorHandler');
 
+// Bản web của app Flutter (tạo bằng `npm run build:web`), được phục vụ cùng địa chỉ với API.
+const WEB_DIR = path.join(__dirname, '..', 'public');
+
 const app = express();
-app.use(helmet()); // thêm các header bảo mật HTTP chuẩn
+
+// Trên Render/Heroku... request đi qua 1 proxy: tin header X-Forwarded-For của proxy đó
+// để lấy đúng IP người dùng (nếu không, giới hạn đăng nhập sai sẽ tính chung cho mọi người).
+app.set('trust proxy', 1);
+
+// Header bảo mật HTTP chuẩn. Tắt Content-Security-Policy mặc định vì nó chặn
+// các script/WebAssembly mà Flutter web cần để chạy.
+app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors());
+
+// Quét hóa đơn nhận ảnh base64 nên cần giới hạn body lớn hơn; phải đặt TRƯỚC express.json() chung (100 KB).
+app.use('/api/receipts', express.json({ limit: '8mb' }), auth, require('./routes/receipts'));
+
 app.use(express.json());
 
 // Chống dò mật khẩu: mỗi IP tối đa 10 lần thử SAI trong 15 phút (lần đúng không bị tính).
@@ -32,6 +48,14 @@ app.use('/api/transfers', auth, require('./routes/transfers'));
 app.use('/api/budgets', auth, require('./routes/budgets'));
 app.use('/api/goals', auth, require('./routes/goals'));
 app.use('/api/reports', auth, require('./routes/reports'));
+
+app.use('/api', (req, res) => res.status(404).json({ message: 'Không tìm thấy đường dẫn' }));
+
+// Mọi đường dẫn còn lại: trả về file của app web (nếu đã build)
+if (fs.existsSync(path.join(WEB_DIR, 'index.html'))) {
+  app.use(express.static(WEB_DIR));
+  app.get('*', (req, res) => res.sendFile(path.join(WEB_DIR, 'index.html')));
+}
 
 app.use((req, res) => res.status(404).json({ message: 'Không tìm thấy đường dẫn' }));
 app.use(errorHandler);

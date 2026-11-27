@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart' hide Category;
 import '../models/account.dart';
 import '../models/category.dart';
@@ -148,6 +149,19 @@ class DataProvider extends ChangeNotifier {
   Future<void> deleteAccount(int id) async {
     await _api.delete('/api/accounts/$id');
     await reload();
+  }
+
+  // ---------- Quét hóa đơn ----------
+
+  /// Gửi ảnh hóa đơn lên server để đọc. Trả về các trường gợi ý (có thể null):
+  /// amount, txn_date, merchant, note, category_id. Không tạo giao dịch nào.
+  Future<Map<String, dynamic>> scanReceipt(Uint8List imageBytes) async {
+    final res = await _api.post(
+      '/api/receipts/scan',
+      body: {'image': base64Encode(imageBytes)},
+      timeout: const Duration(seconds: 60), // AI đọc ảnh lâu hơn request thường
+    );
+    return Map<String, dynamic>.from(res as Map);
   }
 
   // ---------- Danh mục ----------

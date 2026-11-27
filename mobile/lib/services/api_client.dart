@@ -25,7 +25,8 @@ class ApiClient {
 
   Future<dynamic> get(String path, {Map<String, dynamic>? query}) =>
       _send('GET', path, query: query);
-  Future<dynamic> post(String path, {Object? body}) => _send('POST', path, body: body);
+  Future<dynamic> post(String path, {Object? body, Duration? timeout}) =>
+      _send('POST', path, body: body, timeout: timeout);
   Future<dynamic> put(String path, {Object? body}) => _send('PUT', path, body: body);
   Future<dynamic> delete(String path) => _send('DELETE', path);
 
@@ -34,6 +35,7 @@ class ApiClient {
     String path, {
     Map<String, dynamic>? query,
     Object? body,
+    Duration? timeout,
   }) async {
     final params = <String, String>{};
     query?.forEach((k, v) {
@@ -49,7 +51,7 @@ class ApiClient {
 
     http.Response response;
     try {
-      final streamed = await request.send().timeout(const Duration(seconds: 15));
+      final streamed = await request.send().timeout(timeout ?? const Duration(seconds: 15));
       response = await http.Response.fromStream(streamed);
     } on TimeoutException {
       throw ApiException('Máy chủ phản hồi quá lâu, vui lòng thử lại.');

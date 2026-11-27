@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../models/transaction.dart';
 import '../providers/data_provider.dart';
@@ -25,6 +26,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   int? _categoryId;
   late DateTime _date;
   bool _saving = false;
+  bool _scanning = false;
 
   bool get _isEdit => widget.existing != null;
 
@@ -56,6 +58,98 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       lastDate: DateTime(2100),
     );
     if (picked != null) setState(() => _date = picked);
+  }
+
+  // ---------- Quét hóa đơn ----------
+
+  Future<void> _scanReceipt() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera),
+              title: const Text('Chụp ảnh hóa đơn'),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Chọn ảnh có sẵn'),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+
+    final data = context.read<DataProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+
+    final XFile? file;
+    try {
+      // Thu nhỏ trước khi gửi: đủ nét để đọc chữ, ảnh nhẹ hơn nhiều và chi phí AI thấp hơn
+      file = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 85,
+      );
+    } catch (_) {
+      messenger.showSnackBar(
+          const SnackBar(content: Text('Không mở được camera / thư viện ảnh')));
+      return;
+    }
+    if (file == null) return; // người dùng hủy
+
+    setState(() => _scanning = true);
+    try {
+      final result = await data.scanReceipt(await file.readAsBytes());
+      if (!mounted) return;
+      _applyScanResult(result);
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _scanning = false);
+    }
+  }
+
+  void _applyScanResult(Map<String, dynamic> r) {
+    final amount = (r['amount'] as num?)?.toInt();
+    final date = DateTime.tryParse(r['txn_date'] as String? ?? '');
+    final categoryId = (r['category_id'] as num?)?.toInt();
+    final note = (r['note'] as String?) ?? (r['merchant'] as String?);
+
+    final missing = <String>[];
+    setState(() {
+      _type = 'expense'; // hóa đơn mua hàng luôn là khoản chi
+      if (amount != null) {
+        _amountCtrl.text = amount.toString();
+      } else {
+        missing.add('số tiền');
+      }
+      if (date != null) {
+        _date = date;
+      } else {
+        missing.add('ngày');
+      }
+      if (categoryId != null) {
+        _categoryId = categoryId;
+      } else {
+        _categoryId = null;
+        missing.add('danh mục');
+      }
+      if (note != null) _noteCtrl.text = note;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      duration: const Duration(seconds: 5),
+      content: Text(missing.isEmpty
+          ? 'Đã điền từ hóa đơn. Hãy kiểm tra lại trước khi lưu.'
+          : 'Đã điền từ hóa đơn, chưa đọc được: ${missing.join(', ')}. Vui lòng bổ sung.'),
+    ));
   }
 
   Future<void> _save() async {
@@ -110,6 +204,21 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (!_isEdit) ...[
+                    OutlinedButton.icon(
+                      onPressed: _scanning || _saving ? null : _scanReceipt,
+                      icon: _scanning
+                          ? const SizedBox(
+                              height: 18,
+                              width: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.document_scanner),
+                      label: Text(_scanning ? 'Đang đọc hóa đơn...' : 'Quét hóa đơn'),
+                      style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14)),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   SegmentedButton<String>(
                     segments: const [
                       ButtonSegment(

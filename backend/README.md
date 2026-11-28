@@ -56,3 +56,30 @@ curl -X POST localhost:3000/api/transactions -H "Authorization: Bearer TOKEN" \
 - Chuyển khoản = 2 dòng giao dịch (`transfer_out`, `transfer_in`) cùng `transfer_group_id`, tạo trong một transaction DB; báo cáo thu/chi bỏ qua hai loại này.
 - Mọi truy vấn đều lọc theo `user_id` lấy từ JWT.
 - Lỗi trả JSON dạng `{ "message": "...", "errors": [...] }`.
+
+## Kiểm thử tự động (Jest + Supertest)
+
+```powershell
+npm test                 # chạy toàn bộ test
+npm run test:coverage    # chạy test + báo cáo độ phủ (mở coverage/lcov-report/index.html)
+npx jest tests/api/goals # chỉ chạy 1 nhóm
+```
+
+- Cần PostgreSQL **trên máy** (đọc `DATABASE_URL` trong `.env`). Mỗi lần chạy, test xóa và tạo lại
+  schema riêng `test_api` từ `db/schema.sql`; dữ liệu thật trong schema `public` không bị đụng tới.
+- Test **từ chối chạy** nếu `DATABASE_URL` không phải localhost (tránh chạy nhầm lên Supabase).
+  Muốn dùng database khác thì đặt `TEST_DATABASE_URL`.
+- Tính năng quét hóa đơn được test với Claude **giả lập** (mock): không tốn phí, không cần API key.
+
+| Nhóm | File | Nội dung chính |
+|---|---|---|
+| Unit | `tests/unit/budgetStatus.test.js` | Ngưỡng ok / cảnh báo 80% / vượt ngân sách |
+| Unit | `tests/unit/schemas.test.js` | Kiểm tra ngày, tháng, số tiền; "hôm nay" theo giờ Việt Nam |
+| API | `tests/api/auth.test.js` | Đăng ký, đăng nhập, token, đổi mật khẩu, chặn dò mật khẩu |
+| API | `tests/api/accounts.test.js` | Ví, cách tính số dư, phân quyền giữa người dùng |
+| API | `tests/api/transactions.test.js` | Thu/chi, kiểm tra dữ liệu, lọc + phân trang, chuyển khoản |
+| API | `tests/api/categories.test.js` | Danh mục, chặn đổi loại khi đã dùng, xóa danh mục |
+| API | `tests/api/budgets.test.js` | Ngân sách theo tháng, số đã chi, trạng thái |
+| API | `tests/api/goals.test.js` | Mục tiêu tiết kiệm, góp/rút liên kết số dư ví |
+| API | `tests/api/reports.test.js` | Tổng quan tháng, theo danh mục, dòng tiền 12 tháng |
+| API | `tests/api/receipts.test.js` | Quét hóa đơn: kiểm tra ảnh, xử lý mọi kiểu kết quả AI |

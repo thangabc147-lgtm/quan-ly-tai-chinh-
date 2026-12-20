@@ -28,7 +28,16 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   bool _saving = false;
   bool _scanning = false;
 
+  /// Ngày đọc từ hóa đơn không thuộc tháng hiện tại (hóa đơn cũ hoặc AI đọc nhầm năm)
+  /// -> cảnh báo, vì giao dịch sẽ nằm ở tháng đó chứ không hiện trong tháng đang xem.
+  bool _scannedDateOutsideMonth = false;
+
   bool get _isEdit => widget.existing != null;
+
+  static bool _inCurrentMonth(DateTime d) {
+    final now = DateTime.now();
+    return d.year == now.year && d.month == now.month;
+  }
 
   @override
   void initState() {
@@ -57,7 +66,12 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
     );
-    if (picked != null) setState(() => _date = picked);
+    if (picked != null) {
+      setState(() {
+        _date = picked;
+        _scannedDateOutsideMonth = false; // người dùng đã tự chọn ngày
+      });
+    }
   }
 
   // ---------- Quét hóa đơn ----------
@@ -132,8 +146,10 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       }
       if (date != null) {
         _date = date;
+        _scannedDateOutsideMonth = !_inCurrentMonth(date);
       } else {
         missing.add('ngày');
+        _scannedDateOutsideMonth = false;
       }
       if (categoryId != null) {
         _categoryId = categoryId;
@@ -146,9 +162,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       duration: const Duration(seconds: 5),
-      content: Text(missing.isEmpty
-          ? 'Đã điền từ hóa đơn. Hãy kiểm tra lại trước khi lưu.'
-          : 'Đã điền từ hóa đơn, chưa đọc được: ${missing.join(', ')}. Vui lòng bổ sung.'),
+      content: Text(missing.isNotEmpty
+          ? 'Đã điền từ hóa đơn, chưa đọc được: ${missing.join(', ')}. Vui lòng bổ sung.'
+          : _scannedDateOutsideMonth
+              ? 'Đã điền từ hóa đơn. Lưu ý: ngày trên hóa đơn không thuộc tháng này, hãy kiểm tra lại ngày.'
+              : 'Đã điền từ hóa đơn. Hãy kiểm tra lại trước khi lưu.'),
     ));
   }
 
@@ -166,6 +184,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 
     final data = context.read<DataProvider>();
     final navigator = Navigator.of(context);
+    final viewedMonth = data.month; // tháng đang xem ở danh sách trước khi lưu
     setState(() => _saving = true);
     try {
       await data.saveTransaction(
@@ -179,6 +198,15 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           'note': _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
         },
       );
+      // Giao dịch thuộc tháng khác tháng đang xem -> danh sách tự chuyển sang tháng đó; báo rõ
+      // để người dùng không tưởng giao dịch bị mất (số dư ví vẫn thay đổi ngay).
+      if (data.month != viewedMonth) {
+        messenger.showSnackBar(SnackBar(
+          duration: const Duration(seconds: 5),
+          content: Text('Đã lưu vào tháng ${_date.month}/${_date.year}. '
+              'Danh sách đã chuyển sang tháng này.'),
+        ));
+      }
       navigator.pop();
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -293,6 +321,37 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                     title: Text(formatDate(toIsoDate(_date))),
                     onTap: _pickDate,
                   ),
+                  if (_scannedDateOutsideMonth) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.shade50,
+                        border: Border.all(color: Colors.orange.shade300),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.warning_amber_rounded, color: Colors.orange.shade800),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Ngày trên hóa đơn không thuộc tháng này. Giao dịch sẽ được '
+                              'lưu vào tháng ${_date.month}/${_date.year}.',
+                              style: TextStyle(color: Colors.orange.shade900),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => setState(() {
+                              _date = DateTime.now();
+                              _scannedDateOutsideMonth = false;
+                            }),
+                            child: const Text('Dùng ngày\nhôm nay', textAlign: TextAlign.center),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _noteCtrl,

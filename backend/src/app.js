@@ -36,10 +36,21 @@ const authLimiter = rateLimit({
   message: { message: 'Bạn thử quá nhiều lần, vui lòng đợi 15 phút rồi thử lại' },
 });
 
+// Gửi mã quên mật khẩu: mỗi IP tối đa 5 yêu cầu trong 15 phút (tính cả lần thành công)
+// để không bị lợi dụng gửi email hàng loạt.
+const forgotLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { message: 'Bạn yêu cầu gửi mã quá nhiều lần, vui lòng đợi 15 phút rồi thử lại' },
+});
+
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
-// Đăng ký/đăng nhập không cần token; mọi route còn lại đều qua middleware auth.
-app.use(['/api/auth/login', '/api/auth/register'], authLimiter);
+// Đăng ký/đăng nhập/quên mật khẩu không cần token; mọi route còn lại đều qua middleware auth.
+app.use(['/api/auth/login', '/api/auth/register', '/api/auth/reset-password'], authLimiter);
+app.use('/api/auth/forgot-password', forgotLimiter);
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/accounts', auth, require('./routes/accounts'));
 app.use('/api/categories', auth, require('./routes/categories'));

@@ -87,3 +87,13 @@ CREATE TABLE goal_contributions (
 );
 CREATE INDEX idx_contrib_goal ON goal_contributions(goal_id);
 CREATE INDEX idx_contrib_txn  ON goal_contributions(transaction_id);
+
+-- Mã OTP đặt lại mật khẩu (chức năng "Quên mật khẩu"). Mỗi người dùng tối đa 1 mã đang hiệu lực.
+-- Chỉ lưu bản BĂM của mã; mã bị xóa ngay khi dùng xong, hết hạn hoặc nhập sai quá số lần cho phép.
+CREATE TABLE password_resets (
+  user_id    INT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  code_hash  VARCHAR(255) NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  attempts   INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

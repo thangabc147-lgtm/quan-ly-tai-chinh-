@@ -20,11 +20,12 @@ npm install
 npm run dev
 ```
 
-## Các API (trừ /api/auth/register và /login, đều cần header `Authorization: Bearer <token>`)
+## Các API (trừ register, login, forgot-password, reset-password, đều cần header `Authorization: Bearer <token>`)
 
 | Nhóm | Endpoint |
 |---|---|
-| Auth | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` |
+| Auth | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `PUT /api/auth/password` |
+| Quên mật khẩu | `POST /api/auth/forgot-password` (gửi mã OTP qua email, cần `BREVO_API_KEY` + `MAIL_FROM`), `POST /api/auth/reset-password` |
 | Ví | `GET/POST /api/accounts`, `GET/PUT/DELETE /api/accounts/:id` |
 | Danh mục | `GET(?type=)/POST /api/categories`, `PUT/DELETE /api/categories/:id` |
 | Giao dịch | `GET(?from&to&account_id&category_id&type&page&limit)/POST /api/transactions`, `PUT/DELETE /api/transactions/:id` |
@@ -70,12 +71,15 @@ npx jest tests/api/goals # chỉ chạy 1 nhóm
 - Test **từ chối chạy** nếu `DATABASE_URL` không phải localhost (tránh chạy nhầm lên Supabase).
   Muốn dùng database khác thì đặt `TEST_DATABASE_URL`.
 - Tính năng quét hóa đơn được test với Claude **giả lập** (mock): không tốn phí, không cần API key.
+- Quên mật khẩu được test với dịch vụ email **giả lập**: không gửi email thật qua Brevo.
 
 | Nhóm | File | Nội dung chính |
 |---|---|---|
 | Unit | `tests/unit/budgetStatus.test.js` | Ngưỡng ok / cảnh báo 80% / vượt ngân sách |
 | Unit | `tests/unit/schemas.test.js` | Kiểm tra ngày, tháng, số tiền; "hôm nay" theo giờ Việt Nam |
+| Unit | `tests/unit/mailer.test.js` | Gửi email qua Brevo (giả lập), xử lý lỗi cấu hình / lỗi Brevo |
 | API | `tests/api/auth.test.js` | Đăng ký, đăng nhập, token, đổi mật khẩu, chặn dò mật khẩu |
+| API | `tests/api/passwordReset.test.js` | Quên mật khẩu: gửi mã, mã hết hạn / sai quá 5 lần / dùng 1 lần, chống spam |
 | API | `tests/api/accounts.test.js` | Ví, cách tính số dư, phân quyền giữa người dùng |
 | API | `tests/api/transactions.test.js` | Thu/chi, kiểm tra dữ liệu, lọc + phân trang, chuyển khoản |
 | API | `tests/api/categories.test.js` | Danh mục, chặn đổi loại khi đã dùng, xóa danh mục |

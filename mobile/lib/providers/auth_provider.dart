@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_client.dart';
 
@@ -81,6 +81,20 @@ class AuthProvider extends ChangeNotifier {
   Future<void> changePassword(String currentPassword, String newPassword) async {
     await ApiClient.instance.put('/api/auth/password', body: {
       'current_password': currentPassword,
+      'new_password': newPassword,
+    });
+  }
+
+  /// Quên mật khẩu bước 1: yêu cầu server gửi mã OTP 6 số tới email.
+  Future<void> requestPasswordReset(String email) async {
+    await ApiClient.instance.post('/api/auth/forgot-password', body: {'email': email});
+  }
+
+  /// Quên mật khẩu bước 2: nhập mã OTP và mật khẩu mới.
+  Future<void> resetPassword(String email, String code, String newPassword) async {
+    await ApiClient.instance.post('/api/auth/reset-password', body: {
+      'email': email,
+      'code': code,
       'new_password': newPassword,
     });
   }

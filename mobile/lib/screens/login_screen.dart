@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -27,6 +28,17 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!_formKey.currentState!.validate()) return;
     // Đăng nhập thành công thì MyApp tự chuyển sang HomeScreen, không cần điều hướng ở đây
     await context.read<AuthProvider>().login(_emailCtrl.text.trim(), _passCtrl.text);
+  }
+
+  Future<void> _openForgotPassword() async {
+    context.read<AuthProvider>().clearError();
+    final email = await Navigator.of(context).push<String>(MaterialPageRoute(
+        builder: (_) => ForgotPasswordScreen(initialEmail: _emailCtrl.text.trim())));
+    // Đặt lại mật khẩu thành công: điền sẵn email, xóa mật khẩu cũ để người dùng nhập mật khẩu mới
+    if (email != null && mounted) {
+      _emailCtrl.text = email;
+      _passCtrl.clear();
+    }
   }
 
   @override
@@ -80,12 +92,19 @@ class _LoginScreenState extends State<LoginScreen> {
                           (v == null || v.isEmpty) ? 'Vui lòng nhập mật khẩu' : null,
                       onFieldSubmitted: (_) => _submit(),
                     ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: auth.busy ? null : _openForgotPassword,
+                        child: const Text('Quên mật khẩu?'),
+                      ),
+                    ),
                     if (auth.error != null) ...[
                       const SizedBox(height: 12),
                       Text(auth.error!,
                           style: TextStyle(color: Theme.of(context).colorScheme.error)),
                     ],
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 12),
                     FilledButton(
                       onPressed: auth.busy ? null : _submit,
                       child: auth.busy

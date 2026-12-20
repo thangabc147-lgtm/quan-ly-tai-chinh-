@@ -26,3 +26,4 @@ services:
       - key: APP_TZ
         value: Asia/Ho_Chi_Minh
       # ANTHROPIC_API_KEY (quét hóa đơn): thêm sau trong tab Environment của service.
+      # BREVO_API_KEY, MAIL_FROM (gửi mã quên mật khẩu qua email): thêm sau trong tab Environment.

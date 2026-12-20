@@ -6,6 +6,7 @@ const helmet = require('helmet');
 const { rateLimit } = require('express-rate-limit');
 const auth = require('./middleware/auth');
 const errorHandler = require('./middleware/errorHandler');
+const db = require('./config/db');
 
 // Bản web của app Flutter (tạo bằng `npm run build:web`), được phục vụ cùng địa chỉ với API.
 const WEB_DIR = path.join(__dirname, '..', 'public');
@@ -47,6 +48,18 @@ const forgotLimiter = rateLimit({
 });
 
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
+
+// Kiểm tra cả kết nối database. Được GitHub Actions gọi định kỳ (.github/workflows/keep-alive.yml)
+// để Supabase gói miễn phí không tự tạm dừng project khi lâu không có truy vấn.
+app.get('/health/db', async (req, res) => {
+  try {
+    await db.query('SELECT 1');
+    res.json({ status: 'ok', db: 'ok' });
+  } catch (err) {
+    console.error('[health/db] database lỗi:', err.message);
+    res.status(503).json({ status: 'error', db: 'unreachable' });
+  }
+});
 
 // Đăng ký/đăng nhập/quên mật khẩu không cần token; mọi route còn lại đều qua middleware auth.
 app.use(['/api/auth/login', '/api/auth/register', '/api/auth/reset-password'], authLimiter);

@@ -80,6 +80,7 @@ npx jest tests/api/goals # chỉ chạy 1 nhóm
 | Unit | `tests/unit/mailer.test.js` | Gửi email qua Brevo (giả lập), xử lý lỗi cấu hình / lỗi Brevo |
 | API | `tests/api/auth.test.js` | Đăng ký, đăng nhập, token, đổi mật khẩu, chặn dò mật khẩu |
 | API | `tests/api/passwordReset.test.js` | Quên mật khẩu: gửi mã, mã hết hạn / sai quá 5 lần / dùng 1 lần, chống spam |
+| API | `tests/api/health.test.js` | `/health/db` kiểm tra database (dùng cho tác vụ giữ Supabase hoạt động) |
 | API | `tests/api/accounts.test.js` | Ví, cách tính số dư, phân quyền giữa người dùng |
 | API | `tests/api/transactions.test.js` | Thu/chi, kiểm tra dữ liệu, lọc + phân trang, chuyển khoản |
 | API | `tests/api/categories.test.js` | Danh mục, chặn đổi loại khi đã dùng, xóa danh mục |

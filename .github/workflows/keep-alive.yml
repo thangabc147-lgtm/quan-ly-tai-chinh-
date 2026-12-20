@@ -1,0 +1,28 @@
+# Giữ cho hệ thống demo luôn sẵn sàng: cứ 3 ngày gọi 1 lần vào API có truy vấn database.
+# - Supabase gói miễn phí tự TẠM DỪNG project nếu khoảng 7 ngày không có truy vấn.
+# - Lần gọi này cũng đánh thức máy chủ Render (gói miễn phí ngủ sau 15 phút không dùng).
+# Có thể chạy tay: tab Actions -> "Giữ Supabase hoạt động" -> Run workflow.
+name: Giữ Supabase hoạt động
+
+on:
+  schedule:
+    - cron: '0 1 */3 * *' # 01:00 UTC (08:00 giờ Việt Nam), mỗi 3 ngày
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Gọi /health/db
+        env:
+          APP_URL: https://quan-ly-tai-chinh-hk1x.onrender.com
+        run: |
+          # Render đang ngủ có thể mất ~1 phút để khởi động -> chờ lâu và thử lại vài lần.
+          body=$(curl --fail --silent --show-error \
+            --max-time 120 --retry 5 --retry-delay 30 --retry-all-errors \
+            "$APP_URL/health/db")
+          echo "$body"
+          # Kiểm tra đúng nội dung JSON (đường dẫn sai vẫn có thể trả 200 kèm trang web của app)
+          echo "$body" | grep -q '"db":"ok"' || { echo "::error::Database không phản hồi"; exit 1; }
+          echo "Database vẫn hoạt động."

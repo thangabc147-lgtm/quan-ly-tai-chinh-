@@ -1,13 +1,14 @@
-// Gửi email qua Brevo (API HTTP, gói miễn phí ~300 email/ngày).
-// Cấu hình: BREVO_API_KEY và MAIL_FROM (địa chỉ người gửi đã xác minh trong Brevo -> Senders).
+// Gửi email qua Gmail bằng Google Apps Script (Web App), gọi bằng HTTPS.
+// Không dùng SMTP vì Render gói miễn phí chặn các cổng SMTP. Gmail cá nhân cho gửi ~100 email/ngày.
+// Cấu hình: MAIL_SCRIPT_URL (URL Web App, dạng https://script.google.com/macros/s/.../exec)
+//           MAIL_SCRIPT_SECRET (chuỗi bí mật, trùng với SECRET trong script; chặn người lạ gọi script).
+// Mã nguồn script: backend/scripts/gmail-mailer.gs
 const AppError = require('../utils/AppError');
-
-const BREVO_URL = 'https://api.brevo.com/v3/smtp/email';
 
 /** Ném 503 nếu máy chủ chưa cấu hình gửi email. */
 function assertConfigured() {
-  if (!process.env.BREVO_API_KEY || !process.env.MAIL_FROM) {
-    throw new AppError(503, 'Máy chủ chưa cấu hình gửi email (thiếu BREVO_API_KEY hoặc MAIL_FROM)');
+  if (!process.env.MAIL_SCRIPT_URL || !process.env.MAIL_SCRIPT_SECRET) {
+    throw new AppError(503, 'Máy chủ chưa cấu hình gửi email (thiếu MAIL_SCRIPT_URL hoặc MAIL_SCRIPT_SECRET)');
   }
 }
 
@@ -18,29 +19,36 @@ async function sendMail({ to, subject, text, html }) {
   assertConfigured();
   let res;
   try {
-    res = await fetch(BREVO_URL, {
+    // Apps Script trả 302 sang script.googleusercontent.com; fetch tự đi theo và đọc kết quả JSON.
+    res = await fetch(process.env.MAIL_SCRIPT_URL, {
       method: 'POST',
-      headers: {
-        'api-key': process.env.BREVO_API_KEY,
-        'content-type': 'application/json',
-        accept: 'application/json',
-      },
+      headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        sender: { email: process.env.MAIL_FROM, name: process.env.MAIL_FROM_NAME || 'Quản lý tài chính' },
-        to: [{ email: to }],
+        secret: process.env.MAIL_SCRIPT_SECRET,
+        to,
         subject,
-        textContent: text,
-        htmlContent: html,
+        text,
+        html,
+        name: process.env.MAIL_FROM_NAME || 'Quản lý tài chính',
       }),
-      signal: AbortSignal.timeout(10 * 1000),
+      redirect: 'follow',
+      signal: AbortSignal.timeout(20 * 1000),
     });
   } catch (err) {
-    console.error('Brevo: không kết nối được', err.message);
+    console.error('Gmail script: không kết nối được', err.message);
     throw new AppError(502, 'Không gửi được email, vui lòng thử lại sau');
   }
-  if (!res.ok) {
-    // Ghi log chi tiết cho người quản trị (sai API key, người gửi chưa xác minh...), không trả cho client
-    console.error(`Brevo: lỗi ${res.status}`, await res.text().catch(() => ''));
+
+  const body = await res.text().catch(() => '');
+  let result = null;
+  try {
+    result = JSON.parse(body);
+  } catch {
+    // Không phải JSON: thường do Web App chưa đặt quyền truy cập "Bất kỳ ai" (Google trả trang đăng nhập)
+  }
+  if (!res.ok || !result || result.ok !== true) {
+    // Ghi log chi tiết cho người quản trị (sai secret, hết hạn mức gửi...), không trả cho client
+    console.error(`Gmail script: lỗi ${res.status}`, result ? result.error : body.slice(0, 300));
     throw new AppError(502, 'Không gửi được email, vui lòng thử lại sau');
   }
 }

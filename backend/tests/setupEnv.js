@@ -8,6 +8,6 @@ process.env.JWT_EXPIRES_IN = '1h';
 process.env.APP_TZ = 'Asia/Ho_Chi_Minh';
 // Test không bao giờ gọi Claude thật: file test quét hóa đơn tự mock SDK và tự đặt key giả.
 delete process.env.ANTHROPIC_API_KEY;
-// Test không bao giờ gửi email thật qua Brevo.
-delete process.env.BREVO_API_KEY;
-delete process.env.MAIL_FROM;
+// Test không bao giờ gửi email thật.
+delete process.env.MAIL_SCRIPT_URL;
+delete process.env.MAIL_SCRIPT_SECRET;

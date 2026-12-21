@@ -25,7 +25,7 @@ npm run dev
 | Nhóm | Endpoint |
 |---|---|
 | Auth | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `PUT /api/auth/password` |
-| Quên mật khẩu | `POST /api/auth/forgot-password` (gửi mã OTP qua email, cần `BREVO_API_KEY` + `MAIL_FROM`), `POST /api/auth/reset-password` |
+| Quên mật khẩu | `POST /api/auth/forgot-password` (gửi mã OTP qua email, gửi qua Gmail bằng Google Apps Script, cần `MAIL_SCRIPT_URL` + `MAIL_SCRIPT_SECRET`), `POST /api/auth/reset-password` |
 | Ví | `GET/POST /api/accounts`, `GET/PUT/DELETE /api/accounts/:id` |
 | Danh mục | `GET(?type=)/POST /api/categories`, `PUT/DELETE /api/categories/:id` |
 | Giao dịch | `GET(?from&to&account_id&category_id&type&page&limit)/POST /api/transactions`, `PUT/DELETE /api/transactions/:id` |
@@ -77,7 +77,7 @@ npx jest tests/api/goals # chỉ chạy 1 nhóm
 |---|---|---|
 | Unit | `tests/unit/budgetStatus.test.js` | Ngưỡng ok / cảnh báo 80% / vượt ngân sách |
 | Unit | `tests/unit/schemas.test.js` | Kiểm tra ngày, tháng, số tiền; "hôm nay" theo giờ Việt Nam |
-| Unit | `tests/unit/mailer.test.js` | Gửi email qua Brevo (giả lập), xử lý lỗi cấu hình / lỗi Brevo |
+| Unit | `tests/unit/mailer.test.js` | Gửi email qua Apps Script (giả lập), xử lý lỗi cấu hình / lỗi script / mất kết nối |
 | API | `tests/api/auth.test.js` | Đăng ký, đăng nhập, token, đổi mật khẩu, chặn dò mật khẩu |
 | API | `tests/api/passwordReset.test.js` | Quên mật khẩu: gửi mã, mã hết hạn / sai quá 5 lần / dùng 1 lần, chống spam |
 | API | `tests/api/health.test.js` | `/health/db` kiểm tra database (dùng cho tác vụ giữ Supabase hoạt động) |
